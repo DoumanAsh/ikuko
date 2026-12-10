@@ -72,9 +72,9 @@ impl StaticFileConfig for DirectoryConfig {
     }
 }
 
-async fn listen(mut port : u16) -> (net::SocketAddr, TcpListener) {
+async fn listen(addr: net::IpAddr, mut port : u16) -> (net::SocketAddr, TcpListener) {
     loop {
-        let addr = net::SocketAddr::new(net::IpAddr::V4(net::Ipv4Addr::new(127, 0, 0, 1)), port);
+        let addr = net::SocketAddr::new(addr, port);
 
         let listener = match TcpListener::bind(addr).await {
             Ok(server) => server,
@@ -96,6 +96,9 @@ async fn listen(mut port : u16) -> (net::SocketAddr, TcpListener) {
 #[arg(infer_name)]
 ///Static file server
 pub struct Cli {
+    #[arg(long, short, default_value = "net::IpAddr::V4(net::Ipv4Addr::new(127, 0, 0, 1))")]
+    ///Specifies addr to to bind. Default is 127.0.0.1
+    pub addr: net::IpAddr,
     #[arg(long, short, default_value = "8080")]
     ///Specifies port to use. If not available, tries another one until success. Default is 8080
     pub port: u16,
@@ -144,7 +147,7 @@ fn run(args: Cli) -> Result<(), isize> {
             return Err(2);
         }
     };
-    let (addr, listener) = tokio.block_on(listen(args.port));
+    let (addr, listener) = tokio.block_on(listen(args.addr, args.port));
     println!("Listening on http://{}", addr);
 
     tokio.block_on(serve(listener, args));
